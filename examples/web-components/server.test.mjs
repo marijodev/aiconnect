@@ -29,11 +29,13 @@ async function statusOf(port) {
   }
 }
 
-async function withServer(port, run) {
-  const child = spawn(process.execPath, [SERVER], {
+async function withServer(port, run, script = SERVER) {
+  const child = spawn(process.execPath, [script], {
     env: envWith(port),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  // Observe exit before the startup loop can see a child that has already stopped.
+  const exited = once(child, 'exit').catch(() => undefined);
   let stdout = '';
   let stderr = '';
   child.stdout.setEncoding('utf8');
@@ -56,7 +58,7 @@ async function withServer(port, run) {
     await run(stdout);
   } finally {
     child.kill();
-    await once(child, 'exit').catch(() => undefined);
+    await exited;
   }
 }
 
@@ -82,4 +84,12 @@ test('an unset or invalid PORT keeps the page on 7107', async () => {
       assert.equal(await statusOf(7107), 200, port);
     });
   }
+});
+
+
+test('a server that exits before startup reports its error instead of hanging', { timeout: 5000 }, async () => {
+  const missingScript = fileURLToPath(new URL('./missing-server-for-test.mjs', import.meta.url));
+  await assert.rejects(withServer(undefined, async () => {
+    assert.fail('The server must not start');
+  }, missingScript), /server exited 1/);
 });
