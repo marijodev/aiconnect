@@ -13,7 +13,16 @@ import { BOOK_TOOLS, SEARCH_BOOKS, searchBooks } from './catalog.mjs';
 import { prepareMcp } from './cors.mjs';
 import { serveDiscovery } from './discovery.mjs';
 
-const PORT = 7107;
+const DEFAULT_PORT = 7107;
+
+// Cloud Run, Railway and similar hosts pass the port they route to in PORT. A missing or unusable value keeps 7107,
+// the port the README and StackBlitz use.
+function portFromEnv(value) {
+  const port = Number(value);
+  return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : DEFAULT_PORT;
+}
+
+const PORT = portFromEnv(process.env.PORT);
 // The sites that may call this server from another origin, separated by commas, or *. Empty while the page and the
 // server share one origin.
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN ?? '';
