@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { createServer } from 'node:net';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,15 @@ function envWith(port) {
     env.PORT = port;
   }
   return env;
+}
+
+async function freePort() {
+  const probe = createServer().listen(0);
+  await once(probe, 'listening');
+  const { port } = probe.address();
+  probe.close();
+  await once(probe, 'close');
+  return port;
 }
 
 async function statusOf(port) {
@@ -55,15 +65,18 @@ async function withServer(port, run) {
     assert.match(stdout, /Bookshop on http:\/\/localhost:\d+/);
     await run(stdout);
   } finally {
-    child.kill();
-    await once(child, 'exit').catch(() => undefined);
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill();
+      await once(child, 'exit');
+    }
   }
 }
 
 test('PORT names the port the page is served on, and 7107 stays closed', async () => {
-  await withServer('8099', async (stdout) => {
-    assert.match(stdout, /localhost:8099/);
-    assert.equal(await statusOf(8099), 200);
+  const port = await freePort();
+  await withServer(String(port), async (stdout) => {
+    assert.match(stdout, new RegExp(`localhost:${port}`));
+    assert.equal(await statusOf(port), 200);
     assert.equal(await statusOf(7107), 0);
   });
 });
