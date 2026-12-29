@@ -15,7 +15,7 @@ npm install
 npm start
 ```
 
-The page is at http://localhost:7107. A host that names the port in `PORT`, such as Cloud Run or Railway, is served on that port instead.
+The page is at http://localhost:7107. On a host that names the port in `PORT`, such as Cloud Run, Heroku or Railway, the server listens on that port instead.
 
 ## An app finds the tools
 
@@ -66,7 +66,7 @@ word and added spacing pulls them apart.
 | File | What it does |
 |---|---|
 | `index.html` | The page, the script tag and the chat element with its system prompt, suggestions and tool labels |
-| `server.mjs` | Serves the page and the Streamable HTTP MCP server at `/api/mcp`, tested in `server.test.mjs` |
+| `server.mjs` | Serves the page and the Streamable HTTP MCP server at `/api/mcp` |
 | `catalog.mjs` | The five books and the `search_books` tool |
 | `discovery.mjs` | The Server Card and the AI Catalog, tested in `discovery.test.mjs` |
 | `cors.mjs` | The answers to a browser on another origin, tested in `cors.test.mjs` |
